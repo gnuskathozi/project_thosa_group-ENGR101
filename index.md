@@ -13,7 +13,7 @@ authorities can broadcast from during an actual emergency.
 - [Responsibility and sources](responsibility-sources.md) — how a Lakota value
   and responsibility to affected people shaped a project decision, and the
   sources used in the work.
-- [Prototype map](map.html)
+- [Prototype map](https://github.com/gnuskathozi/project_thosa_group-ENGR101/blob/main/map.html)
 
 ## Credits
 
