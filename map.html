@@ -4,9 +4,63 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pine Ridge Community Emergency, Weather & Road Alert Map</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+    <style>
+        :root {
+            --red: #cf222e;
+            --red-dark: #a40e26;
+            --orange: #d4610b;
+            --yellow: #9a6700;
+            --blue: #0969da;
+            --text: #1f2328;
+            --muted: #59636e;
+            --bg: #f6f8fa;
+            --card: #ffffff;
+            --border: #d1d9e0;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 1rem;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            color: var(--text);
+            background: var(--bg);
+            line-height: 1.4;
+        }
+        .wrap { max-width: 1200px; margin: 0 auto; }
+        .notice {
+            background: #fff8c5;
+            border: 1px solid #d4a72c;
+            border-radius: 8px;
+            padding: 0.6rem 0.9rem;
+            font-size: 0.88rem;
+            margin-bottom: 1rem;
+        }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
         header h1 { margin: 0; font-size: 1.5rem; }
         header p { margin: 0.25rem 0 0; font-size: 0.9rem; color: var(--muted); }
         .header-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+        button { font: inherit; }
+        .btn-primary, .btn-secondary, .btn-outline, .btn-danger {
+            padding: 0.45rem 0.85rem;
+            border-radius: 6px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1px solid transparent;
+        }
+        .btn-primary { background: var(--blue); color: #fff; }
+        .btn-secondary { background: var(--red-dark); color: #fff; }
+        .btn-danger { background: var(--red); color: #fff; }
+        .btn-outline { background: var(--card); color: var(--text); border-color: var(--border); }
+        .btn-outline:hover { background: #eaeef2; }
+        .btn-small { padding: 0.2rem 0.5rem; font-size: 0.78rem; }
         #critical-banner {
             display: none;
             background: var(--red-dark);
@@ -17,6 +71,7 @@
             font-weight: 700;
             box-shadow: 0 3px 8px rgba(164, 14, 38, 0.25);
         }
+        #critical-banner ul { margin: 0.4rem 0 0; padding-left: 1.2rem; font-weight: 500; }
         .town-bar {
             display: flex;
             gap: 0.4rem;
@@ -49,6 +104,81 @@
             grid-template-columns: 1.35fr 1fr;
             gap: 1.25rem;
             margin-top: 1rem;
+        }
+        @media (max-width: 860px) {
+            .main-grid { grid-template-columns: 1fr; }
+        }
+        .map-toolbar { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
+        #map {
+            height: 520px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+        }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1rem;
+        }
+        .tabs { display: flex; gap: 0.4rem; margin-bottom: 0.75rem; }
+        .tab-btn {
+            flex: 1;
+            padding: 0.5rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: #f6f8fa;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .tab-btn.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+        .tab-btn.dispatch-tab.active { background: var(--red-dark); border-color: var(--red-dark); }
+        form { display: flex; flex-direction: column; gap: 0.5rem; }
+        form[hidden] { display: none; }
+        select, input, textarea {
+            font: inherit;
+            font-size: 0.9rem;
+            padding: 0.45rem 0.55rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            width: 100%;
+        }
+        textarea { min-height: 4.5rem; resize: vertical; }
+        .form-note { font-size: 0.8rem; color: var(--muted); margin: 0; }
+        h2 { font-size: 1.05rem; margin: 1.25rem 0 0.5rem; }
+        .feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+        .feed li {
+            border: 1px solid var(--border);
+            border-left: 5px solid var(--muted);
+            border-radius: 6px;
+            padding: 0.5rem 0.65rem;
+            font-size: 0.88rem;
+        }
+        .feed .meta { color: var(--muted); font-size: 0.78rem; }
+        .feed .actions { margin-top: 0.35rem; display: flex; gap: 0.35rem; }
+        .badge {
+            display: inline-block;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #fff;
+            border-radius: 4px;
+            padding: 0.05rem 0.4rem;
+            margin-right: 0.3rem;
+        }
+        .empty { color: var(--muted); font-size: 0.85rem; }
+        #nws-status { font-size: 0.8rem; color: var(--muted); }
+    </style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="notice" role="note">
+    <strong>Student prototype — not a real alert service.</strong>
+    Reports and dispatch posts stay in this browser only and are not sent to anyone.
+    In an emergency, call 911.
+</div>
+
+<header>
+    <div>
         <h1>Pine Ridge Emergency, Weather &amp; Road Map</h1>
         <p>Live SD &amp; NE Border Weather Advisories, Road Closures &amp; Law Enforcement Alerts</p>
     </div>
@@ -58,7 +188,7 @@
     </div>
 </header>
 
-<div id="critical-banner"></div>
+<div id="critical-banner" role="alert"></div>
 
 <div class="town-bar">
     <span>Jump to Community:</span>
@@ -113,3 +243,352 @@
             </select>
             <input type="text" id="commTitle" placeholder="Headline (e.g., Black Ice on US-18, Drifted Snow on BIA-27)" required>
             <input type="text" id="commLocation" placeholder="Highway, BIA Route, Mile Marker, or Community" required>
+            <textarea id="commDetails" placeholder="Details (optional): what you saw, when, lanes affected"></textarea>
+            <p class="form-note">Tip: click the map first to attach a pin or a route line to your report.</p>
+            <button type="submit" class="btn-primary">Post Community Report</button>
+        </form>
+
+        <form id="dispatchForm" onsubmit="submitDispatchAlert(event)" hidden>
+            <p class="form-note">
+                Demo of how a dispatcher would post an official alert. This prototype has no login,
+                and posts stay in this browser.
+            </p>
+            <select id="dispPriority">
+                <option value="Critical">Critical (Shelter / Evacuate / Road Closed)</option>
+                <option value="Advisory" selected>Advisory (Use Caution)</option>
+                <option value="Information">Information</option>
+            </select>
+            <input type="text" id="dispTitle" placeholder="Alert headline (e.g., US-18 closed east of Pine Ridge)" required>
+            <input type="text" id="dispArea" placeholder="Affected area or community" required>
+            <textarea id="dispMessage" placeholder="Instructions to the public" required></textarea>
+            <p class="form-note">Click the map first to attach a pin or a route line.</p>
+            <button type="submit" class="btn-danger">Post Official Alert</button>
+        </form>
+
+        <h2>Current Reports &amp; Alerts</h2>
+        <ul class="feed" id="reportFeed"></ul>
+        <p style="margin-top:0.5rem;">
+            <button type="button" class="btn-outline btn-small" onclick="clearAllReports()">Clear All Reports</button>
+        </p>
+
+        <h2>National Weather Service</h2>
+        <p id="nws-status">Loading NWS alerts…</p>
+        <ul class="feed" id="nwsFeed"></ul>
+    </div>
+</div>
+
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+// ---------- Settings ----------
+const STORAGE_KEY = 'pineRidgeAlerts.v1';
+const NWS_URL = 'https://api.weather.gov/alerts/active?area=SD,NE';
+const NWS_REFRESH_MS = 5 * 60 * 1000;
+// Counties on and around the reservation, matched against each alert's area list.
+const LOCAL_COUNTIES = ['Oglala Lakota', 'Shannon', 'Jackson', 'Bennett', 'Pennington',
+    'Custer', 'Fall River', 'Mellette', 'Todd', 'Sheridan', 'Dawes'];
+const COLORS = { red: '#a40e26', orange: '#d4610b', yellow: '#9a6700', blue: '#0969da' };
+
+// ---------- Map ----------
+const map = L.map('map').setView([43.25, -102.3], 9);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 18,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+}).addTo(map);
+const nwsLayer = L.layerGroup().addTo(map);
+const reportLayer = L.layerGroup().addTo(map);
+const draftLayer = L.layerGroup().addTo(map);
+
+let drawMode = 'pin';
+let draftPin = null;
+let routePoints = [];
+let reports = loadReports();
+let nwsAlerts = [];
+let seenNwsIds = new Set();
+let userMarker = null;
+
+// ---------- Helpers ----------
+function escapeHtml(text) {
+    return String(text).replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[c]);
+}
+function formatTime(iso) {
+    return new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+function loadReports() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+    catch (e) { return []; }
+}
+function saveReports() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(reports));
+}
+function reportColor(r) {
+    if (r.source === 'dispatch') {
+        return r.priority === 'Critical' ? COLORS.red : r.priority === 'Advisory' ? COLORS.orange : COLORS.blue;
+    }
+    if (r.directive.startsWith('DO NOT DRIVE')) return COLORS.red;
+    if (r.directive.startsWith('HAZARDOUS')) return COLORS.orange;
+    return COLORS.yellow;
+}
+function isCritical(r) {
+    return r.source === 'dispatch' ? r.priority === 'Critical' : r.directive.startsWith('DO NOT DRIVE');
+}
+function nwsIsCritical(a) {
+    return a.properties.event.includes('Warning') ||
+        ['Extreme', 'Severe'].includes(a.properties.severity);
+}
+
+// ---------- Navigation ----------
+function jumpTo(lat, lng, zoom) {
+    map.setView([lat, lng], zoom);
+}
+function centerOnUser() {
+    if (!navigator.geolocation) {
+        alert('This browser cannot share your location.');
+        return;
+    }
+    navigator.geolocation.getCurrentPosition(pos => {
+        const here = [pos.coords.latitude, pos.coords.longitude];
+        if (userMarker) userMarker.remove();
+        userMarker = L.circleMarker(here, { radius: 8, color: COLORS.blue, fillOpacity: 0.8 })
+            .addTo(map).bindPopup('You are here');
+        map.setView(here, 13);
+    }, () => alert('Location unavailable. Check that location access is allowed for this site.'));
+}
+
+// ---------- Drawing a pin or route ----------
+const instructions = {
+    pin: 'Click anywhere on the map to drop a hazard pin. Red/orange shaded zones show live National Weather Service alerts for SD & NE border counties.',
+    route: 'Click points along a road to trace the affected stretch, then post your report. Red/orange shaded zones show live National Weather Service alerts.'
+};
+function toggleDrawMode() {
+    drawMode = drawMode === 'pin' ? 'route' : 'pin';
+    clearDraftShapes();
+    document.getElementById('drawModeBtn').textContent =
+        drawMode === 'pin' ? 'Map Click Mode: Single Location Pin' : 'Map Click Mode: Road Route Line';
+    document.getElementById('undoBtn').style.display = drawMode === 'route' ? '' : 'none';
+    document.getElementById('map-instructions').textContent = instructions[drawMode];
+}
+function drawDraft() {
+    draftLayer.clearLayers();
+    if (draftPin) L.marker(draftPin).addTo(draftLayer);
+    if (routePoints.length) {
+        routePoints.forEach(p => L.circleMarker(p, { radius: 4, color: COLORS.blue }).addTo(draftLayer));
+        if (routePoints.length > 1) {
+            L.polyline(routePoints, { color: COLORS.blue, weight: 5, dashArray: '6 6' }).addTo(draftLayer);
+        }
+    }
+}
+map.on('click', e => {
+    const point = [e.latlng.lat, e.latlng.lng];
+    if (drawMode === 'pin') draftPin = point;
+    else routePoints.push(point);
+    drawDraft();
+});
+function undoRoutePoint() {
+    routePoints.pop();
+    drawDraft();
+}
+function clearDraftShapes() {
+    draftPin = null;
+    routePoints = [];
+    drawDraft();
+}
+function takeDraftGeometry() {
+    let geometry = null;
+    if (drawMode === 'pin' && draftPin) geometry = { type: 'point', coords: draftPin };
+    if (drawMode === 'route' && routePoints.length > 1) geometry = { type: 'line', coords: routePoints.slice() };
+    clearDraftShapes();
+    return geometry;
+}
+
+// ---------- Tabs and forms ----------
+function switchTab(tab) {
+    const community = tab === 'community';
+    document.getElementById('communityForm').hidden = !community;
+    document.getElementById('dispatchForm').hidden = community;
+    document.getElementById('tabCommunity').classList.toggle('active', community);
+    document.getElementById('tabDispatch').classList.toggle('active', !community);
+}
+function addReport(report) {
+    reports.push(report);
+    saveReports();
+    render();
+    if (isCritical(report)) notify(report.title, report.location);
+}
+function submitCommunityAlert(event) {
+    event.preventDefault();
+    addReport({
+        id: Date.now().toString(36),
+        source: 'community',
+        category: document.getElementById('commCategory').value,
+        directive: document.getElementById('commDirective').value,
+        title: document.getElementById('commTitle').value.trim(),
+        location: document.getElementById('commLocation').value.trim(),
+        details: document.getElementById('commDetails').value.trim(),
+        geometry: takeDraftGeometry(),
+        time: new Date().toISOString()
+    });
+    event.target.reset();
+}
+function submitDispatchAlert(event) {
+    event.preventDefault();
+    addReport({
+        id: Date.now().toString(36),
+        source: 'dispatch',
+        category: 'Official Alert',
+        priority: document.getElementById('dispPriority').value,
+        title: document.getElementById('dispTitle').value.trim(),
+        location: document.getElementById('dispArea').value.trim(),
+        details: document.getElementById('dispMessage').value.trim(),
+        geometry: takeDraftGeometry(),
+        time: new Date().toISOString()
+    });
+    event.target.reset();
+}
+function removeReport(id) {
+    reports = reports.filter(r => r.id !== id);
+    saveReports();
+    render();
+}
+function clearAllReports() {
+    if (!reports.length || !confirm('Remove all reports saved in this browser?')) return;
+    reports = [];
+    saveReports();
+    render();
+}
+function zoomToReport(id) {
+    const r = reports.find(x => x.id === id);
+    if (!r || !r.geometry) return;
+    if (r.geometry.type === 'point') map.setView(r.geometry.coords, 13);
+    else map.fitBounds(r.geometry.coords, { padding: [30, 30] });
+}
+
+// ---------- Rendering ----------
+function reportLabel(r) {
+    return r.source === 'dispatch' ? 'OFFICIAL ' + r.priority.toUpperCase() : r.directive;
+}
+function render() {
+    reportLayer.clearLayers();
+    const feed = document.getElementById('reportFeed');
+    feed.innerHTML = '';
+    const sorted = reports.slice().sort((a, b) => b.time.localeCompare(a.time));
+    if (!sorted.length) {
+        feed.innerHTML = '<li class="empty" style="border:none;padding:0;">No reports yet.</li>';
+    }
+    sorted.forEach(r => {
+        const color = reportColor(r);
+        const popup = `<strong>${escapeHtml(r.title)}</strong><br>${escapeHtml(reportLabel(r))}<br>` +
+            `${escapeHtml(r.location)}<br><small>${formatTime(r.time)}</small>` +
+            (r.details ? `<br>${escapeHtml(r.details)}` : '');
+        if (r.geometry && r.geometry.type === 'point') {
+            L.circleMarker(r.geometry.coords, { radius: 9, color, fillColor: color, fillOpacity: 0.85 })
+                .addTo(reportLayer).bindPopup(popup);
+        } else if (r.geometry && r.geometry.type === 'line') {
+            L.polyline(r.geometry.coords, { color, weight: 6 }).addTo(reportLayer).bindPopup(popup);
+        }
+        const li = document.createElement('li');
+        li.style.borderLeftColor = color;
+        li.innerHTML =
+            `<span class="badge" style="background:${color}">${escapeHtml(reportLabel(r))}</span>` +
+            `<strong>${escapeHtml(r.title)}</strong>` +
+            `<div class="meta">${escapeHtml(r.category)} · ${escapeHtml(r.location)} · ${formatTime(r.time)}</div>` +
+            (r.details ? `<div>${escapeHtml(r.details)}</div>` : '') +
+            `<div class="actions">` +
+            (r.geometry ? `<button type="button" class="btn-outline btn-small" onclick="zoomToReport('${r.id}')">Show on Map</button>` : '') +
+            `<button type="button" class="btn-outline btn-small" onclick="removeReport('${r.id}')">Remove</button></div>`;
+        feed.appendChild(li);
+    });
+    renderBanner();
+}
+function renderBanner() {
+    const items = reports.filter(isCritical).map(r => r.title)
+        .concat(nwsAlerts.filter(nwsIsCritical).map(a => a.properties.event + ': ' + a.properties.areaDesc));
+    const banner = document.getElementById('critical-banner');
+    if (!items.length) {
+        banner.style.display = 'none';
+        return;
+    }
+    banner.innerHTML = `⚠ ${items.length} critical alert${items.length > 1 ? 's' : ''} in effect` +
+        '<ul>' + items.map(t => `<li>${escapeHtml(t)}</li>`).join('') + '</ul>';
+    banner.style.display = 'block';
+}
+
+// ---------- Browser pop-up alerts ----------
+function enableBrowserAlerts() {
+    if (!('Notification' in window)) {
+        alert('This browser does not support pop-up alerts.');
+        return;
+    }
+    Notification.requestPermission().then(result => {
+        if (result === 'granted') notify('Pop-up alerts on', 'You will see critical alerts while this page is open.');
+        else alert('Pop-up alerts were not allowed. You can change this in your browser settings.');
+    });
+}
+function notify(title, body) {
+    if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification(title, { body });
+    }
+}
+
+// ---------- National Weather Service alerts ----------
+async function loadNwsAlerts() {
+    const status = document.getElementById('nws-status');
+    try {
+        const response = await fetch(NWS_URL, { headers: { Accept: 'application/geo+json' } });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const data = await response.json();
+        const firstLoad = seenNwsIds.size === 0;
+        nwsAlerts = data.features.filter(f =>
+            LOCAL_COUNTIES.some(county => (f.properties.areaDesc || '').includes(county)));
+        nwsAlerts.forEach(a => {
+            if (!seenNwsIds.has(a.id) && !firstLoad && nwsIsCritical(a)) {
+                notify(a.properties.event, a.properties.areaDesc);
+            }
+            seenNwsIds.add(a.id);
+        });
+        if (firstLoad && !nwsAlerts.length) seenNwsIds.add('loaded');
+        renderNws();
+        status.textContent = `${nwsAlerts.length} active alert${nwsAlerts.length === 1 ? '' : 's'} for nearby counties · updated ${formatTime(new Date().toISOString())}`;
+    } catch (err) {
+        status.textContent = 'Could not load NWS alerts right now. Check weather.gov directly.';
+    }
+    renderBanner();
+}
+function renderNws() {
+    nwsLayer.clearLayers();
+    const feed = document.getElementById('nwsFeed');
+    feed.innerHTML = '';
+    if (!nwsAlerts.length) {
+        feed.innerHTML = '<li class="empty" style="border:none;padding:0;">No active NWS alerts for nearby counties.</li>';
+        return;
+    }
+    nwsAlerts.forEach(a => {
+        const p = a.properties;
+        const color = nwsIsCritical(a) ? COLORS.red : COLORS.orange;
+        if (a.geometry) {
+            L.geoJSON(a, { style: { color, weight: 1, fillColor: color, fillOpacity: 0.25 } })
+                .addTo(nwsLayer)
+                .bindPopup(`<strong>${escapeHtml(p.event)}</strong><br>${escapeHtml(p.headline || '')}`);
+        }
+        const li = document.createElement('li');
+        li.style.borderLeftColor = color;
+        li.innerHTML =
+            `<span class="badge" style="background:${color}">${escapeHtml(p.severity || 'Alert')}</span>` +
+            `<strong>${escapeHtml(p.event)}</strong>` +
+            `<div class="meta">${escapeHtml(p.areaDesc)}` +
+            (p.expires ? ` · until ${formatTime(p.expires)}` : '') + `</div>` +
+            (p.headline ? `<div>${escapeHtml(p.headline)}</div>` : '');
+        feed.appendChild(li);
+    });
+}
+
+// ---------- Start ----------
+render();
+loadNwsAlerts();
+setInterval(loadNwsAlerts, NWS_REFRESH_MS);
+</script>
+</body>
+</html>
