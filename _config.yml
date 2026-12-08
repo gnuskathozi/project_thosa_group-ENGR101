@@ -22,3 +22,5 @@ defaults:
 
 titles_from_headings:
   strip_title: true
+
+copyright_url: "https://gnuskathozi.github.io/project_thosa_group-ENGR101/"
