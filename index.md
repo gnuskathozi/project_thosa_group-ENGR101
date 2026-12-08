@@ -2,6 +2,8 @@
 Title: Pine Ridge Alert
 ---
 
+# Pine Ridge Alert
+
 The purposes of this project is to inform and prepare for residents within the Pine
 Ridge Reservation in South Dakota. The class is proposing an alert system that local
 authorities can broadcast from during an actual emergency.
