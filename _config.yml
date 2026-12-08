@@ -19,3 +19,6 @@ defaults:
       author_profile: false
       share: false
       read_time: false
+
+titles_from_headings:
+  strip_title: true
